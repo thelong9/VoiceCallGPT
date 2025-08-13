@@ -126,34 +126,74 @@ public class WebSocketClient extends WebSocketListener {
             String type = obj.optString("type", "");
 
             switch (type) {
+                // --- User audio transcription ---
                 case "response.input_audio_transcription.delta":
-                    if (uiCallback != null) uiCallback.onUserTextDelta(obj.optString("delta",""));
+                case "response.audio_transcript.delta": {
+                    String delta = obj.optString("delta", "");
+                    if (uiCallback != null) uiCallback.onUserTextDelta(delta);
                     break;
+                }
+                case "response.audio_transcript.done": {
+                    String transcript = obj.optString("transcript", "");
+                    if (uiCallback != null) uiCallback.onUserTextDelta(transcript);
+                    break;
+                }
 
+                // --- Bot text streaming ---
                 case "response.output_text.delta":
-                case "text.delta":
-                    if (uiCallback != null) uiCallback.onBotTextDelta(obj.optString("delta", obj.optString("text","")));
+                case "text.delta": {
+                    String delta = obj.optString("delta", obj.optString("text", ""));
+                    if (uiCallback != null) uiCallback.onBotTextDelta(delta);
                     break;
+                }
 
+                // --- Bot audio streaming ---
                 case "response.output_audio.delta":
-                case "audio.delta":
+                case "audio.delta": {
                     String b64 = obj.optString("audio", obj.optString("delta", null));
                     if (b64 != null && !b64.isEmpty() && uiCallback != null) {
                         byte[] pcm = Base64.decode(b64, Base64.NO_WRAP);
                         uiCallback.onAudioDelta(pcm);
                     }
                     break;
+                }
 
+                // --- Bot content part (text + audio) ---
+                case "response.content_part.done": {
+                    JSONObject part = obj.optJSONObject("part");
+                    if (part != null) {
+                        // text
+                        String textPart = part.optString("transcript", "");
+                        if (!textPart.isEmpty() && uiCallback != null) uiCallback.onBotTextDelta(textPart);
+
+                        // audio
+                        String b64 = part.optString("audio", "");
+                        if (!b64.isEmpty() && uiCallback != null) {
+                            byte[] pcm = Base64.decode(b64, Base64.NO_WRAP);
+                            uiCallback.onAudioDelta(pcm);
+                        }
+                    }
+                    break;
+                }
+
+                // --- Bot finished audio ---
+                case "response.audio.done":
+                    // audio playback hoàn tất, có thể log hoặc reset trạng thái
+                    break;
+
+                // --- Entire response completed ---
                 case "response.completed":
+                case "response.done": {
                     if (uiCallback != null) uiCallback.onResponseCompleted();
                     break;
+                }
 
                 default:
                     Log.v(TAG, "Unhandled WS type: " + type);
             }
 
         } catch (JSONException e) {
-            Log.e(TAG, "parse error", e);
+            Log.e(TAG, "onMessage parse error", e);
             if (uiCallback != null) uiCallback.onError("onMessage parse error", e);
         }
     }
