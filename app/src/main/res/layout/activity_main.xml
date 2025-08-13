@@ -60,7 +60,7 @@
                 android:id="@+id/tvBotAnswer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hôm nay bạn muốn biết điều gì?"
+                android:text="@string/promp_text"
                 android:textColor="@color/white"
                 android:textSize="20sp" />
         </LinearLayout>
@@ -71,7 +71,7 @@
 
     <LinearLayout
         android:id="@+id/bottomBar"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:orientation="horizontal"
@@ -92,7 +92,7 @@
             android:ellipsize="none"
             android:padding="10dp"
             android:singleLine="false"
-            android:text="@string/promt_text"
+            android:text="@string/recorded_text"
             android:scrollHorizontally="false"
             android:textColor="@color/white"
             android:textSize="20sp" />
@@ -104,15 +104,6 @@
             android:layout_height="55dp"
             android:scaleType="centerInside"
             android:src="@drawable/icon_mic" />
-        <!-- Nút Gửi -->
-        <ImageButton
-            android:id="@+id/btnSend"
-            android:layout_width="55dp"
-            android:layout_height="55dp"
-
-            android:src="@drawable/icon_send"
-            android:scaleType="centerInside"
-            android:layout_marginStart="8dp" />
 
     </LinearLayout>
 

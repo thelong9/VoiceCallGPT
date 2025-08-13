@@ -1,78 +1,110 @@
 package audio;
 
-import android.app.Activity;
+import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
-import android.speech.RecognizerIntent;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.util.Base64;
 import android.util.Log;
-import android.widget.Toast;
 
-import androidx.annotation.Nullable;
+import androidx.annotation.RequiresPermission;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Locale;
 
 public class AudioRecorder {
-
-    public static final int REQUEST_CODE_SPEECH_INPUT = 1;
-
-    private Activity activity;
-    private AudioRecorderCallback callback;
-
-    public interface AudioRecorderCallback {
-        void onTextRecognized(String text, File savedFile);
+    private static final String TAG = "AudioRecorder";
+    private FileOutputStream fos;
+    public interface ChunkSender {
+        void onBase64Chunk(String b64NoPrefix);
     }
 
-    public AudioRecorder(Activity activity, AudioRecorderCallback callback) {
-        this.activity = activity;
-        this.callback = callback;
+    private static final int SAMPLE_RATE = 16000; // Hz
+    private static final int CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO;
+    private static final int AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT;
+
+    private final Context context;
+    private final ChunkSender sender;
+
+    private AudioRecord record;
+    private volatile boolean isRecording = false;
+    private Thread worker;
+
+    public AudioRecorder(Context ctx, ChunkSender sender) {
+        this.context = ctx.getApplicationContext();
+        this.sender = sender;
     }
 
-    public void startRecording() {
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Hi Speak Something");
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    public void start() {
+        if (isRecording) return;
+        int minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT);
+        if (minBuf == AudioRecord.ERROR || minBuf == AudioRecord.ERROR_BAD_VALUE) {
+            minBuf = SAMPLE_RATE; // safe fallback
+        }
+        record = new AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                SAMPLE_RATE,
+                CHANNEL_CONFIG,
+                AUDIO_FORMAT,
+                minBuf
+        );
 
         try {
-            activity.startActivityForResult(intent, REQUEST_CODE_SPEECH_INPUT);
-        } catch (Exception e) {
-            Toast.makeText(activity, " " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            record.startRecording();
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "startRecording failed", e);
+            return;
         }
-    }
 
-    public void handleActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        if (requestCode == REQUEST_CODE_SPEECH_INPUT && resultCode == Activity.RESULT_OK && data != null) {
-            ArrayList<String> result = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (result != null && !result.isEmpty()) {
-                String recognizedText = result.get(0);
+        try {
+            File outFile = new File(context.getFilesDir(), "test_audio.pcm");
+            fos = new FileOutputStream(outFile);
+            Log.d(TAG, "Recording to file: " + outFile.getAbsolutePath());
+        } catch (IOException e) {
+            Log.e(TAG, "Failed to open output file", e);
+        }
 
-                // Lưu vào file tạm trong cache
-                File savedFile = saveTextToCache(activity, recognizedText);
 
-                // Gọi callback trả về text + file
-                if (callback != null) {
-                    callback.onTextRecognized(recognizedText, savedFile);
+        isRecording = true;
+        worker = new Thread(() -> {
+            byte[] buf = new byte[3200]; // ~100ms at 16k/16-bit/mono
+            while (isRecording && record != null) {
+                int read = record.read(buf, 0, buf.length);
+                if (read > 0) {
+                    String b64 = Base64.encodeToString(buf, 0, read, Base64.NO_WRAP);
+                    if (sender != null) sender.onBase64Chunk(b64);
+
+                    // Ghi thẳng PCM xuống file để debug
+                    if (fos != null) {
+                        try {
+                            fos.write(buf, 0, read);
+                        } catch (IOException e) {
+                            Log.e(TAG, "File write error", e);
+                        }
+                    }
                 }
             }
-        }
+        }, "MicStreamer");
+        worker.start();
     }
 
-    private File saveTextToCache(Context context, String text) {
-        File cacheDir = context.getCacheDir();
-        File textFile = new File(cacheDir, "voice_content.txt");
-
-        try (FileOutputStream fos = new FileOutputStream(textFile)) {
-            fos.write(text.getBytes());
-            fos.flush();
-        } catch (IOException e) {
-            Log.e("AudioRecorder", "Error saving text to cache", e);
+    public void stop() {
+        isRecording = false;
+        if (worker != null) {
+            try { worker.join(200); } catch (InterruptedException ignored) {}
+            worker = null;
         }
-
-        return textFile;
+        if (record != null) {
+            try { record.stop(); } catch (Exception ignored) {}
+            try { record.release(); } catch (Exception ignored) {}
+            record = null;
+        }
+        if (fos != null) {
+            try { fos.close(); } catch (IOException ignored) {}
+            fos = null;
+        }
     }
 }

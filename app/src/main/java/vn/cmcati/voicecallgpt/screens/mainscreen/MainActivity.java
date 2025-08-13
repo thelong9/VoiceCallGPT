@@ -1,54 +1,195 @@
 package vn.cmcati.voicecallgpt.screens.mainscreen;
 
-import android.content.Intent;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.os.Bundle;
-import android.view.View;
+import android.util.Log;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
-import java.io.File;
-
-import audio.AudioRecorder;
 import vn.cmcati.voicecallgpt.R;
+import audio.AudioRecorder;
+import WebSocket.WebSocketClient;
 
-public class MainActivity extends AppCompatActivity implements AudioRecorder.AudioRecorderCallback {
+public class MainActivity extends AppCompatActivity implements WebSocketClient.UiCallback {
 
-    private TextView tvRecordedText, tvBotGreeting;
-    private ImageButton btnMic, btnSend;
-    private AudioRecorder audioRecorder;
+    private static final String TAG = "MainActivity";
+
+    private static final String REALTIME_URL = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview";
+    private static final String API_KEY = "***REMOVED***";
+
+    private ImageButton micBtn;
+    private TextView tvRecordedText;
+    private TextView tvBotAnswer;
+
+    private WebSocketClient wsClient;
+    private AudioRecorder recorder;
+
+    private AudioTrack track;
+    private boolean recording = false;
+    private String lastUserText = "";
+
+    private final ActivityResultLauncher<String> micPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) startStreaming();
+            });
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
 
-        // Ánh xạ view từ layout
+        micBtn = findViewById(R.id.btnMic);
         tvRecordedText = findViewById(R.id.tvRecordedText);
-        tvBotGreeting = findViewById(R.id.tvBotGreeting);
-        btnMic = findViewById(R.id.btnMic);
-        btnSend = findViewById(R.id.btnSend);
+        tvBotAnswer = findViewById(R.id.tvBotAnswer);
 
-        // Khởi tạo AudioRecorder
-        audioRecorder = new AudioRecorder(this, this);
+        wsClient = new WebSocketClient(REALTIME_URL, API_KEY, this);
+        wsClient.connect();
 
-        // Xử lý nhấn nút Mic
-        btnMic.setOnClickListener(v -> audioRecorder.startRecording());
+        recorder = new AudioRecorder(this, b64 -> {
+            // debug log để chắc chắn chunk được gửi
+            Log.d(TAG, "sendAppend chunk len=" + (b64 == null ? 0 : b64.length()));
+            wsClient.sendAppend(b64);
+        });
+
+        micBtn.setOnClickListener(v -> toggleMic());
+    }
+
+    private void toggleMic() {
+        if (track == null) ensureTrack();
+
+        if (!recording) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                micPermLauncher.launch(Manifest.permission.RECORD_AUDIO);
+                return;
+            }
+            startStreaming();
+        } else {
+            stopStreamingAndAskForResponse();
+        }
+    }
+
+    private void startStreaming() {
+        lastUserText = "";
+        if (!wsClient.isConnected()) wsClient.connect();
+
+        // reset UI
+        runOnUiThread(() -> {
+            tvBotAnswer.setText(""); // Xóa câu trả lời cũ
+            tvRecordedText.setText(""); // Xóa câu hỏi cũ
+        });
+
+        recording = true;
+        micBtn.setImageResource(R.drawable.icon_mic);
+        recorder.start();
+    }
+
+    private void stopStreamingAndAskForResponse() {
+        recorder.stop();
+        wsClient.sendCommit();
+        wsClient.sendResponseCreate();
+
+        // Giả sử chưa có xử lý ASR, ta tạm hiển thị "Bạn vừa nói..."
+        runOnUiThread(() -> tvRecordedText.setText(lastUserText.isEmpty() ? "(Đang nhận dạng...)" : lastUserText));
+
+        recording = false;
+        micBtn.setImageResource(R.drawable.icon_send);
+    }
+
+    private void ensureTrack() {
+        if (track != null) return;
+        int sr = 16000;
+        int minBuf = AudioTrack.getMinBufferSize(sr,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        track = new AudioTrack(
+                AudioManager.STREAM_MUSIC,
+                sr,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                Math.max(minBuf, sr * 2),
+                AudioTrack.MODE_STREAM
+        );
+        track.play();
+    }
+
+    private void releaseTrack() {
+        if (track != null) {
+            try { track.stop(); } catch (Exception ignored) {}
+            try { track.release(); } catch (Exception ignored) {}
+            track = null;
+        }
+    }
+
+    // ---- UiCallback implementation ----
+    @Override
+    public void onUserTextDelta(String delta) {
+        // update transcript as it arrives
+        lastUserText = lastUserText + delta;
+        runOnUiThread(() -> tvRecordedText.setText(lastUserText));
+        Log.d(TAG, "onUserTextDelta: " + delta);
     }
 
     @Override
-    public void onTextRecognized(String text, File savedFile) {
-        // Khi AudioRecorder nhận diện xong text
-        tvRecordedText.setText(text);
+    public void onBotTextDelta(String delta) {
+        runOnUiThread(() -> tvBotAnswer.append(delta));
+        Log.d(TAG, "onBotTextDelta: " + delta);
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        audioRecorder.handleActivityResult(requestCode, resultCode, data);
+    public void onBotTextCompleted() {
+        runOnUiThread(() -> tvBotAnswer.append("\n"));
+        Log.d(TAG, "onBotTextCompleted");
+    }
+
+    @Override
+    public void onAudioDelta(byte[] pcm16) {
+        if (pcm16 == null || pcm16.length == 0) {
+            Log.d(TAG, "onAudioDelta empty");
+            return;
+        }
+        ensureTrack();
+        try {
+            track.write(pcm16, 0, pcm16.length);
+        } catch (Exception e) {
+            Log.e(TAG, "track.write failed", e);
+        }
+    }
+
+    @Override
+    public void onResponseCompleted() {
+        // bot done — enable mic for next turn if you want
+        runOnUiThread(() -> {
+            micBtn.setImageResource(R.drawable.icon_mic);
+        });
+        Log.d(TAG, "onResponseCompleted");
+    }
+
+    @Override
+    public void onConnectionStateChanged(boolean connected) {
+        Log.d(TAG, "WS connected=" + connected);
+    }
+
+    @Override
+    public void onError(String message, Throwable t) {
+        Log.e(TAG, message, t);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (recorder != null) recorder.stop();
+        releaseTrack();
+        if (wsClient != null) wsClient.disconnect();
     }
 }
