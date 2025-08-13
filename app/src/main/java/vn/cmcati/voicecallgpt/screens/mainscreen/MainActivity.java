@@ -25,7 +25,7 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
     private static final String TAG = "MainActivity";
 
     private static final String REALTIME_URL = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview";
-    private static final String API_KEY = "API_KEY";
+    private static final String API_KEY = "***REMOVED***";
 
     private ImageButton micBtn;
     private TextView tvRecordedText;
@@ -95,16 +95,30 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
     }
 
     private void stopStreamingAndAskForResponse() {
-        recorder.stop();
-        wsClient.sendCommit();
-        wsClient.sendResponseCreate();
+        if (recorder == null || wsClient == null) return;
 
-        // Giả sử chưa có xử lý ASR, ta tạm hiển thị "Bạn vừa nói..."
-        runOnUiThread(() -> tvRecordedText.setText(lastUserText.isEmpty() ? "(Đang nhận dạng...)" : lastUserText));
+        // Dừng ghi âm, callback khi thực sự dừng xong
+        recorder.stop(() -> {
+            // kiểm tra buffer đã đủ 100ms chưa
+            int durationMs = recorder.getBufferedDurationMs();
+            if (durationMs < 100) {
+                Log.w(TAG, "Audio buffer too short: " + durationMs + "ms, skipping commit.");
+                runOnUiThread(() -> tvRecordedText.setText("(Giọng nói quá ngắn, vui lòng nói dài hơn)"));
+            } else {
+                wsClient.sendCommit();
+                wsClient.sendResponseCreate();
+            }
 
-        recording = false;
-        micBtn.setImageResource(R.drawable.icon_send);
+            // Cập nhật UI
+            runOnUiThread(() -> {
+                tvRecordedText.setText(lastUserText.isEmpty() ? "(Đang nhận dạng...)" : lastUserText);
+                micBtn.setImageResource(R.drawable.icon_mic);
+            });
+
+            recording = false;
+        });
     }
+
 
     private void ensureTrack() {
         if (track != null) return;
@@ -188,8 +202,18 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (recorder != null) recorder.stop();
-        releaseTrack();
+
+        if (recorder != null) {
+            // Dừng ghi âm và đợi thread hoàn tất
+            recorder.stop(() -> {
+                // Sau khi worker kết thúc, có thể release AudioTrack
+                releaseTrack();
+            });
+        } else {
+            releaseTrack();
+        }
+
         if (wsClient != null) wsClient.disconnect();
     }
+
 }

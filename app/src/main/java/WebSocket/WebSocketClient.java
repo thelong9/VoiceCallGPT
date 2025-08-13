@@ -127,17 +127,17 @@ public class WebSocketClient extends WebSocketListener {
 
             switch (type) {
                 // --- User audio transcription ---
-                case "response.input_audio_transcription.delta":
-                case "response.audio_transcript.delta": {
-                    String delta = obj.optString("delta", "");
-                    if (uiCallback != null) uiCallback.onUserTextDelta(delta);
-                    break;
-                }
-                case "response.audio_transcript.done": {
-                    String transcript = obj.optString("transcript", "");
-                    if (uiCallback != null) uiCallback.onUserTextDelta(transcript);
-                    break;
-                }
+//                case "response.input_audio_transcription.delta":
+//                case "response.audio_transcript.delta": {
+//                    String delta = obj.optString("delta", "");
+//                    if (uiCallback != null) uiCallback.onUserTextDelta(delta);
+//                    break;
+//                }
+//                case "response.audio_transcript.done": {
+//                    String transcript = obj.optString("transcript", "");
+//                    if (uiCallback != null) uiCallback.onUserTextDelta(transcript);
+//                    break;
+//                }
 
                 // --- Bot text streaming ---
                 case "response.output_text.delta":
