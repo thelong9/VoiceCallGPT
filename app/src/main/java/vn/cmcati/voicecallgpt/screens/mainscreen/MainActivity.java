@@ -104,15 +104,8 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
 
         // Dừng ghi âm, callback khi thực sự dừng xong
         recorder.stop(() -> {
-            // kiểm tra buffer đã đủ 100ms chưa
-            int durationMs = recorder.getBufferedDurationMs();
-            if (durationMs < 100) {
-                Log.w(TAG, "Audio buffer too short: " + durationMs + "ms, skipping commit.");
-                runOnUiThread(() -> tvRecordedText.setText("(Giọng nói quá ngắn, vui lòng nói dài hơn)"));
-            } else {
-                wsClient.sendCommit();
-                wsClient.sendResponseCreate();
-            }
+            wsClient.sendCommit();
+            wsClient.sendResponseCreate();
 
             // Cập nhật UI
             runOnUiThread(() -> {

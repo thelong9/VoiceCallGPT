@@ -95,10 +95,5 @@ public class AudioRecorder {
             }).start();
         }
     }
-    // Trả về tổng thời lượng audio đã ghi (ms)
-    public int getBufferedDurationMs() {
-        int totalSamples = totalBytesRecorded / 2; // 16-bit mono => 2 bytes/sample
-        return totalSamples * 1000 / SAMPLE_RATE;
-    }
 
 }
