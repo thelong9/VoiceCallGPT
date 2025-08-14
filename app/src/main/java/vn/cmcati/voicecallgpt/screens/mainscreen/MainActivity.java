@@ -116,7 +116,7 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
 
             // Cập nhật UI
             runOnUiThread(() -> {
-                tvRecordedText.setText(lastUserText.isEmpty() ? "(Đang nhận dạng...)" : lastUserText);
+                tvRecordedText.setText(lastUserText.isEmpty() ? "Bấm vào mic để đặt câu hỏi!" : lastUserText);
                 micBtn.setImageResource(R.drawable.icon_mic);
             });
 
