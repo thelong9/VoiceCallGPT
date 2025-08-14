@@ -126,7 +126,7 @@ public class WebSocketClient extends WebSocketListener {
             String type = obj.optString("type", "");
 
             switch (type) {
-                // --- User audio transcription ---
+//                // --- User audio transcription ---
 //                case "response.input_audio_transcription.delta":
 //                case "response.audio_transcript.delta": {
 //                    String delta = obj.optString("delta", "");
@@ -148,7 +148,7 @@ public class WebSocketClient extends WebSocketListener {
                 }
 
                 // --- Bot audio streaming ---
-                case "response.output_audio.delta":
+                case "response.audio.delta":
                 case "audio.delta": {
                     String b64 = obj.optString("audio", obj.optString("delta", null));
                     if (b64 != null && !b64.isEmpty() && uiCallback != null) {

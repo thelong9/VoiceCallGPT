@@ -6,6 +6,7 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
 import android.os.Bundle;
+import android.text.method.ScrollingMovementMethod;
 import android.util.Log;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -14,6 +15,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
 import vn.cmcati.voicecallgpt.R;
@@ -45,12 +47,15 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
         micBtn = findViewById(R.id.btnMic);
         tvRecordedText = findViewById(R.id.tvRecordedText);
         tvBotAnswer = findViewById(R.id.tvBotAnswer);
+
+        tvRecordedText.setMovementMethod(new ScrollingMovementMethod());
 
         wsClient = new WebSocketClient(REALTIME_URL, API_KEY, this);
         wsClient.connect();
@@ -90,7 +95,7 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
         });
 
         recording = true;
-        micBtn.setImageResource(R.drawable.icon_mic);
+        micBtn.setImageResource(R.drawable.icon_stop);
         recorder.start();
     }
 
