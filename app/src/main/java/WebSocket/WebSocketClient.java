@@ -98,7 +98,7 @@ public class WebSocketClient extends WebSocketListener {
         try {
             JSONObject response = new JSONObject();
             response.put("modalities", new JSONArray().put("text").put("audio"));
-            response.put("instructions", "Please transcribe my speech and reply.");
+            response.put("instructions", "Hãy nghe và phiên âm giọng nói của tôi, sau đó trả lời hoàn toàn bằng tiếng Việt, ngắn gọn, dễ hiểu.");
 
             JSONObject o = new JSONObject();
             o.put("type", "response.create");
