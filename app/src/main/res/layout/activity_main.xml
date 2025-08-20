@@ -1,15 +1,139 @@
-<?xml version="1.0" encoding="utf-8"?>
+
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:gravity="center"
-    tools:context=".screens.mainscreen.MainActivity">
+    android:background="@drawable/bg_gradient"
+    tools:context=".MainActivity">
 
-    <TextView
-        android:layout_width="wrap_content"
+    <!-- Phần hiển thị cuộc trò chuyện -->
+    <ScrollView
+        android:id="@+id/scrollChat"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_above="@id/bottomBar"
+        android:layout_alignParentTop="true"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:id="@+id/chatArea"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="25dp">
+
+            <!-- Bubble 1 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="40dp"
+                android:background="@drawable/bg_bot_bubble"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:src="@drawable/icon_chatgpt" />
+
+                <TextView
+                    android:id="@+id/tvBotGreeting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/chat_say_greeting"
+                    android:textSize="20sp" />
+            </LinearLayout>
+
+            <!-- Bubble 2 -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:layout_marginTop="40dp">
+
+                <!-- Bubble -->
+                <LinearLayout
+                    android:id="@+id/layoutBubble"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:background="@drawable/bg_bot_bubble"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="8dp"
+                        android:src="@drawable/icon_chatgpt" />
+
+                    <TextView
+                        android:id="@+id/tvBotAnswer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/promp_text"
+                        android:textSize="20sp" />
+                </LinearLayout>
+
+                <!-- Nút stop -->
+                <ImageView
+                    android:id="@+id/imgStop"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:translationX="150dp"
+                    android:src="@drawable/icon_stop_fade"
+                    android:layout_marginTop="6dp"/>
+            </LinearLayout>
+
+
+
+        </LinearLayout>
+    </ScrollView>
+
+
+    <!-- Thanh nhập liệu + nút mic/gửi -->
+
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Main Activity" />
+        android:layout_alignParentBottom="true"
+        android:orientation="horizontal"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="45sp"
+        android:padding="15dp"
+        android:background="@drawable/bg_bot_bubble"
+        android:gravity="center_vertical">
+
+        <!-- Text hiển thị nội dung ghi âm -->
+        <TextView
+            android:id="@+id/tvRecordedText"
+            android:layout_width="0dp"
+            android:layout_height="80dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_bot_bubble"
+            android:ellipsize="none"
+            android:padding="10dp"
+            android:scrollbars="vertical"
+            android:scrollHorizontally="false"
+            android:singleLine="false"
+            android:text="@string/recorded_text"
+            android:textSize="20sp" />
+
+        <!-- Nút Mic -->
+        <ImageButton
+            android:id="@+id/btnMic"
+            android:layout_width="55dp"
+            android:layout_height="55dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/icon_mic" />
+
+    </LinearLayout>
 
 </RelativeLayout>
+
+
+
