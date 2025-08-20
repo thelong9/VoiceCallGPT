@@ -7,7 +7,9 @@
         <DropdownSelection timestamp="2025-08-15T09:10:35.945604300Z">
           <Target type="DEFAULT_BOOT">
             <handle>
+
               <DeviceId pluginId="PhysicalDevice" identifier="serial=114478d9" />
+
             </handle>
           </Target>
         </DropdownSelection>
