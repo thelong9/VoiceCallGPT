@@ -27,7 +27,7 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
     private static final String TAG = "MainActivity";
 
     private static final String REALTIME_URL = "wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview";
-    private static final String API_KEY = "***REMOVED***";
+    private static final String API_KEY = "<API_KEY>";
 
     private ImageButton micBtn;
     private TextView tvRecordedText;
@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity implements WebSocketClient.U
         // reset UI
         runOnUiThread(() -> {
             tvBotAnswer.setText(""); // Xóa câu trả lời cũ
-            tvRecordedText.setText(""); // Xóa câu hỏi cũ
+            tvRecordedText.setText("Đang nghe câu hỏi...");
         });
 
         recording = true;
