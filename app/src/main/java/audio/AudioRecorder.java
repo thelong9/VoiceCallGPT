@@ -12,7 +12,9 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresPermission;
 
 
-public class AudioRecorder {
+public class
+
+AudioRecorder {
     private static final String TAG = "AudioRecorder";
 
     public interface ChunkSender {
